@@ -1,35 +1,40 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+import { AlignmentForm } from './AlignmentForm.tsx'
+import { getProtein } from './uniprot';
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [result, setResult] = useState<string | null>(null);
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <div className="container">
+      <header>
+        <h1>Sequence Alignment</h1>
+        <p>Eines computacionals en bioinformàtica</p>
+      </header>
+
+      <main>
+        <AlignmentForm onAlign={(data) => {
+          console.log("Datos recibidos:", data);
+          setResult("Aquí aparecerá el alineamiento de aminoácidos...");
+        }} />
+
+        {/* Sección de resultados */}
+        {result && (
+          <section className="results-area">
+            <h3>Resultado del Alineamiento</h3>
+            <pre>{result}</pre>
+          </section>
+        )}
+      </main>
+
+      <footer>
+        <p>Curs 2025-2026 - INS Provençana</p>
+      </footer>
+    </div>
+
   )
 }
+
 
 export default App
