@@ -4,7 +4,7 @@ export interface UniProtResponse {
   };
 }
 
-export async function getProtein(proteinId: string): Promise<User> {
+export async function getProtein(proteinId: string): Promise<string> {
 
     const url = `https://rest.uniprot.org/uniprotkb/${proteinId}.json`
 

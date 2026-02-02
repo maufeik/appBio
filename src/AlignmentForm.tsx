@@ -1,71 +1,154 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { getProtein } from './uniprot';
+import { matrices, defaultGapValues } from './matrices';
+import './AlignmentForm.css';
+
+interface AlignmentOptions {
+  seqA: string;
+  seqB: string;
+  type: 'global' | 'local';
+  matrix: string;
+  gapOpen: number;
+  gapExtend: number;
+}
 
 interface Props {
-  onAlign: (data: { seqA: string; seqB: string; type: 'global' | 'local' }) => void;
+  onAlign: (data: AlignmentOptions) => void;
 }
 
 export const AlignmentForm = ({ onAlign }: Props) => {
   const [seqA, setSeqA] = useState('');
   const [seqB, setSeqB] = useState('');
+  const [idA, setIdA] = useState('');
+  const [idB, setIdB] = useState('');
   const [type, setType] = useState<'global' | 'local'>('global');
+  const [matrix, setMatrix] = useState('BLOSUM62');
+  const [gapOpen, setGapOpen] = useState(11);
+  const [gapExtend, setGapExtend] = useState(1);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleAlign = () => {
-    if (seqA && seqB) {
-      onAlign({ seqA, seqB, type });
-    } else {
-      alert("Por favor, introduce ambas secuencias");
+  useEffect(() => {
+    const recommended = defaultGapValues[matrix] || defaultGapValues["default"];
+    setGapOpen(recommended.open);
+    setGapExtend(recommended.extend);
+  }, [matrix]);
+
+  const fetchFromUniProt = async (id: string, target: 'A' | 'B') => {
+    setError(null);
+    if (!id) {
+      setError("Por favor, introduce un ID de UniProt (ej: P01308)");
+      return;
+    }
+    try {
+      const sequence = await getProtein(id);
+      if (target === 'A') setSeqA(sequence);
+      else setSeqB(sequence);
+    } catch (err) {
+      setError(`No se pudo cargar la proteína ${id}. Verifica el ID.`);
     }
   };
 
-export const AlignmentForm = () => {
-  const [seqA, setSeqA] = useState('');
-  const [seqB, setSeqB] = useState('');
-  const [type, setType] = useState<'global' | 'local'>('global');
-
-
   const handleAlign = () => {
-
-    console.log(`Alineando ${type}:`, { seqA, seqB });
-    alert(`Iniciando alineamiento ${type} de las secuencias.`);
+    setError(null);
+    if (seqA && seqB) {
+      onAlign({ seqA, seqB, type, matrix, gapOpen, gapExtend });
+    } else {
+      setError("Error: Debes introducir o cargar ambas secuencias para realizar el alineamiento.");
+    }
   };
 
   return (
-    <div style={{ padding: '20px', border: '1px solid #ccc', borderRadius: '8px' }}>
-      <h2>Alineamiento de Secuencias</h2>
+    <div className="form-container">
+      <h2 className="form-title">Configuración del Alineamiento</h2>
 
-      <div style={{ marginBottom: '10px' }}>
-        <label>Secuencia A:</label><br />
+      {error && (
+        <div className="error-banner">
+          ⚠️ {error}
+        </div>
+      )}
+
+      <div className="input-group">
+        <div className="input-header">
+          <label><strong>Secuencia A:</strong></label>
+          <div className="uniprot-controls">
+            <input
+              className="uniprot-input"
+              placeholder="ID UniProt"
+              value={idA}
+              onChange={(e) => setIdA(e.target.value)}
+            />
+            <button className="btn-load" onClick={() => fetchFromUniProt(idA, 'A')} type="button">
+              Cargar A
+            </button>
+          </div>
+        </div>
         <textarea
+          className="sequence-textarea"
           value={seqA}
           onChange={(e) => setSeqA(e.target.value.toUpperCase())}
-          placeholder="Ej: MVLSPADKTN..."
+          placeholder="Secuencia de aminoácidos..."
           rows={4}
-          style={{ width: '100%', fontFamily: 'monospace' }}
         />
       </div>
 
-      <div style={{ marginBottom: '10px' }}>
-        <label>Secuencia B:</label><br />
+      <div className="input-group">
+        <div className="input-header">
+          <label><strong>Secuencia B:</strong></label>
+          <div className="uniprot-controls">
+            <input
+              className="uniprot-input"
+              placeholder="ID UniProt"
+              value={idB}
+              onChange={(e) => setIdB(e.target.value)}
+            />
+            <button className="btn-load" onClick={() => fetchFromUniProt(idB, 'B')} type="button">
+              Cargar B
+            </button>
+          </div>
+        </div>
         <textarea
+          className="sequence-textarea"
           value={seqB}
           onChange={(e) => setSeqB(e.target.value.toUpperCase())}
-          placeholder="Ej: MVLSAADKGN..."
+          placeholder="Secuencia de aminoácidos..."
           rows={4}
-          style={{ width: '100%', fontFamily: 'monospace' }}
         />
       </div>
 
-      <div style={{ marginBottom: '20px' }}>
-        <label>Tipo de Alineamiento: </label>
-        <select value={type} onChange={(e) => setType(e.target.value as 'global' | 'local')}>
-          <option value="global">Global (Needleman-Wunsch)</option>
-          <option value="local">Local (Smith-Waterman)</option>
-        </select>
+      <div className="options-grid">
+        <div className="option-item">
+          <label>Tipo de Alineamiento:</label>
+          <select className="select-field" value={type} onChange={(e) => setType(e.target.value as 'global' | 'local')}>
+            <option value="global">Global (Needleman-Wunsch)</option>
+            <option value="local">Local (Smith-Waterman)</option>
+          </select>
+        </div>
+
+        <div className="option-item">
+          <label>Matriz de sustitución:</label>
+          <select className="select-field" value={matrix} onChange={(e) => setMatrix(e.target.value)}>
+            {Object.keys(matrices).sort().map((matrixName) => (
+              <option key={matrixName} value={matrixName}>{matrixName}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="option-item">
+          <label>Gap Open Penalty:</label>
+          <input className="number-field" type="number" value={gapOpen} onChange={(e) => setGapOpen(Number(e.target.value))} />
+        </div>
+
+        <div className="option-item">
+          <label>Gap Extend Penalty:</label>
+          <input className="number-field" type="number" value={gapExtend} onChange={(e) => setGapExtend(Number(e.target.value))} />
+        </div>
       </div>
 
-      <button onClick={handleAlign} style={{ padding: '10px 20px', cursor: 'pointer' }}>
-        Alinear
-      </button>
+      <div className="btn-align-container">
+        <button className="btn-align-main" onClick={handleAlign}>
+          Alinear Secuencias
+        </button>
+      </div>
     </div>
   );
 };
