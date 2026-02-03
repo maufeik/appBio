@@ -1,11 +1,44 @@
 import { useState } from 'react'
+import * as Comlink from 'comlink';
 import { AlignmentForm } from './AlignmentForm.tsx'
-import { performAlignment } from './alignmentEngine'
 import { matrices } from './matrices'
 import './App.css'
+import type { performAlignment } from './alignmentEngine';
+
+const workerInstance = new Worker(new URL('./alignment.worker.ts', import.meta.url), {
+  type: 'module'
+});
+const alignmentWorker = Comlink.wrap<typeof performAlignment>(workerInstance);
 
 function App() {
   const [result, setResult] = useState<{alignedA: string, alignedB: string, score: number} | null>(null);
+  const [isAligning, setIsAligning] = useState(false);
+
+  const handleAlign = async (data: {
+    seqA: string;
+    seqB: string;
+    type: 'global' | 'local';
+    matrix: string;
+    gapOpen: number;
+    gapExtend: number;
+  }) => {
+    setIsAligning(true);
+    try {
+      const res = await alignmentWorker(
+        data.seqA,
+        data.seqB,
+        data.type,
+        matrices[data.matrix],
+        data.gapOpen,
+        data.gapExtend
+      );
+      setResult(res);
+    } catch (error) {
+      console.error("Error en el alineamiento:", error);
+    } finally {
+      setIsAligning(false);
+    }
+  };
 
   return (
     <div className="container">
@@ -15,38 +48,32 @@ function App() {
       </header>
 
       <main>
-        <AlignmentForm onAlign={(data) => {
-          const res = performAlignment(
-            data.seqA,
-            data.seqB,
-            data.type,
-            matrices[data.matrix],
-            data.gapOpen,
-            data.gapExtend
-          );
-          setResult(res);
-        }} />
+        <AlignmentForm onAlign={handleAlign} />
 
-        {result && (
+        {isAligning && (
+        <div className="progress-container">
+          <p className="loading-text">Calculando alineamiento en segundo plano...</p>
+          <div className="progress-bar">
+            <div className="progress-fill"></div>
+          </div>
+        </div>
+      )}
+
+        {result && !isAligning && (
           <section className="results-area">
             <h3>Resultado del Alineamiento</h3>
             <p className="score-text"><strong>Puntuación Total:</strong> {result.score}</p>
             <div className="alignment-display">
-              {/* Línea de la Secuencia A */}
-              <div className="seq-line">
+               <div className="seq-line">
                 <span className="seq-label">SEQ A:</span>
                 {result.alignedA}
               </div>
-
-              {/* Línea de coincidencia (barras rojas) */}
               <div className="match-line">
                 <span className="seq-label"></span>
                 {result.alignedA.split('').map((char, i) =>
-                  char === result.alignedB[i] ? '|' : ' '
+                  (char === result.alignedB[i] && char !== '-') ? '|' : ' '
                 ).join('')}
               </div>
-
-              {/* Línea de la Secuencia B */}
               <div className="seq-line">
                 <span className="seq-label">SEQ B:</span>
                 {result.alignedB}
@@ -63,4 +90,4 @@ function App() {
   )
 }
 
-export default App
+export default App;
