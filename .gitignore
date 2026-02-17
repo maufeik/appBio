@@ -1,24 +1,38 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# --- Estructura Global ---
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.log
+.vscode/
+.idea/
+
+# --- Frontend (Client - Node.js) ---
+client/node_modules/
+client/dist/
+client/build/
+client/.env
+client/.env.local
+client/npm-debug.log*
+
+# --- Backend (Server - Python) ---
+# Archivos compilados y caché
+server/__pycache__/
+server/**/*.py[cod]
+server/*$py.class
+
+# Entornos virtuales (Importante)
+server/.venv/
+server/venv/
+server/env/
+server/ENV/
+
+# Distribución y archivos de construcción
+server/build/
+server/dist/
+server/wheels/
+server/*.egg-info/
+
+# Variables de entorno y configuración sensible
+server/.env
+server/instance/
+server/.pytest_cache/
+
+server/.idea/

@@ -100,7 +100,7 @@ export function performAlignment(
       if (currJ > 0 && Y[currI][currJ + 1] === M[currI][currJ] - gapOpen) state = 'M';
     }
   }
-
+// mejorar la pam solo con global, blod con local
   return {
     alignedA: resA,
     alignedB: resB,
