@@ -11,4 +11,6 @@ dependencies = [
     "sse-starlette>=3.2.0",
     "uvicorn>=0.41.0",
     "gunicorn>=23.0.0",
+    "docker>=7.1.0",
+    "biopython>=1.86",
 ]

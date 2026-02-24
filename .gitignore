@@ -36,3 +36,5 @@ server/instance/
 server/.pytest_cache/
 
 server/.idea/
+
+server/data/
