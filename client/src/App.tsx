@@ -1,23 +1,23 @@
 import { useState } from 'react'
 import * as Comlink from 'comlink';
-import { AlignmentForm } from './AlignmentForm.tsx'
-import { BlastManager } from './BlastManager.tsx'
+import { AlignmentForm } from './AlignmentForm'
+import { BlastManager } from './BlastManager'
+import { MultipleAlignment } from './MultipleAlignment'
 import { matrices } from './matrices'
 import './App.css'
 import type { performAlignment } from './alignmentEngine';
 
-const workerInstance = new Worker(new URL('./alignment.worker.ts', import.meta.url), {
-  type: 'module'
-});
+const workerInstance = new Worker(new URL('./alignment.worker.ts', import.meta.url), { type: 'module' });
 const alignmentWorker = Comlink.wrap<typeof performAlignment>(workerInstance);
 
 function App() {
-  const [view, setView] = useState<'alignment' | 'blast'>('alignment');
-  const [result, setResult] = useState<{alignedA: string, alignedB: string, score: number} | null>(null);
+  const [view, setView] = useState<'alignment' | 'blast' | 'msa'>('alignment');
+  const [result, setResult] = useState<any>(null);
   const [isAligning, setIsAligning] = useState(false);
 
   const handleAlign = async (data: any) => {
     setIsAligning(true);
+    setResult(null);
     try {
       const res = await alignmentWorker(
         data.seqA,
@@ -37,73 +37,46 @@ function App() {
 
   return (
     <div className="container">
-      <header>
-        <h1>Bioinformatics Toolset</h1>
-        <p>Eines computacionals en bioinformàtica</p>
+      <header className="main-header">
+        <h1>ECB-2602</h1>
+        <nav className="navbar">
+          <button className={view === 'alignment' ? 'nav-link active' : 'nav-link'} onClick={() => setView('alignment')}>📏 Matrices Locales</button>
+          <button className={view === 'blast' ? 'nav-link active' : 'nav-link'} onClick={() => setView('blast')}>🚀 BLAST</button>
+          <button className={view === 'msa' ? 'nav-link active' : 'nav-link'} onClick={() => setView('msa')}>🧬 Clustal Omega</button>
+        </nav>
       </header>
 
-      <nav className="navbar">
-        <button
-          className={view === 'alignment' ? 'nav-btn active' : 'nav-btn'}
-          onClick={() => setView('alignment')}
-        >
-          Alineamiento de Matrices
-        </button>
-        <button
-          className={view === 'blast' ? 'nav-btn active' : 'nav-btn'}
-          onClick={() => setView('blast')}
-        >
-          Bases de Datos BLAST
-        </button>
-      </nav>
-
-      <main>
-        {view === 'alignment' ? (
+      <main className="content-area">
+        {view === 'alignment' && (
           <>
             <AlignmentForm onAlign={handleAlign} />
 
-            {isAligning && (
-              <div className="progress-container">
-                <p className="loading-text">Calculando alineamiento en segundo plano...</p>
-                <div className="progress-bar">
-                  <div className="progress-fill"></div>
-                </div>
-              </div>
-            )}
+            {isAligning && <div className="loader">Calculando alineamiento óptimo</div>}
 
             {result && !isAligning && (
-              <section className="results-area">
+              <section className="card results-card">
                 <h3>Resultado del Alineamiento</h3>
-                <p className="score-text"><strong>Puntuación Total:</strong> {result.score}</p>
-                <div className="alignment-display">
-                   <div className="seq-line">
-                    <span className="seq-label">SEQ A:</span>
-                    {result.alignedA}
-                  </div>
-                  <div className="match-line">
-                    <span className="seq-label"></span>
-                    {result.alignedA.split('').map((char, i) =>
-                      (char === result.alignedB[i] && char !== '-') ? '|' : ' '
-                    ).join('')}
-                  </div>
-                  <div className="seq-line">
-                    <span className="seq-label">SEQ B:</span>
-                    {result.alignedB}
-                  </div>
-                </div>
+                <p><strong>Score:</strong> {result.score}</p>
+                <pre className="bio-output">
+                  {result.alignedA}<br/>
+                  {result.alignedA.split('').map((char: string, i: number) =>
+                    (char === result.alignedB[i] && char !== '-') ? '|' : ' '
+                  ).join('')}<br/>
+                  {result.alignedB}
+                </pre>
               </section>
             )}
           </>
-        ) : (
-          <BlastManager />
         )}
+        {view === 'blast' && <BlastManager />}
+        {view === 'msa' && <MultipleAlignment />}
       </main>
 
-      <footer>
-        <p>Curs 2025-2026 - INS Provençana</p>
+      <footer className="footer">
+        <p>Develope by Maufeik and gemini</p>
       </footer>
     </div>
   )
 }
 
-export default App;
+export default App

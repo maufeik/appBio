@@ -6,7 +6,7 @@
 
 # --- Frontend (Client - Node.js) ---
 client/node_modules/
-client/dist/
+server/dist/
 client/build/
 client/.env
 client/.env.local

@@ -18,8 +18,8 @@ export function performAlignment(
   const m = seqB.length;
 
   const M = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
-  const X = Array.from({ length: n + 1 }, () => new Float64Array(m + 1)); // Gaps en A
-  const Y = Array.from({ length: n + 1 }, () => new Float64Array(m + 1)); // Gaps en B
+  const X = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+  const Y = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
 
   const NEG_INF = -1e9;
 
@@ -100,7 +100,7 @@ export function performAlignment(
       if (currJ > 0 && Y[currI][currJ + 1] === M[currI][currJ] - gapOpen) state = 'M';
     }
   }
-// mejorar la pam solo con global, blod con local
+
   return {
     alignedA: resA,
     alignedB: resB,
