@@ -54,7 +54,7 @@ X  0 -1 -1 -1 -2 -1 -1 -1 -1 -1 -1 -1 -1 -1 -2  0  0 -2 -1 -1 -1 -1 -1 -4
 * -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4 -4  1
 `;
 
-const rawMatricesFiles = import.meta.glob('./matricesNcbi/*', { 
+const rawMatricesFiles = import.meta.glob('../assets/matricesNcbi/*', {
   query: '?raw', 
   import: 'default', 
   eager: true 

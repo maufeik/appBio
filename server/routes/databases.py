@@ -13,6 +13,24 @@ from config import DATA_PATH, download_progress, cancel_events
 
 router = APIRouter(prefix="/api/databases", tags=["Databases"])
 
+# Extensiones de archivos de índice de BLAST (proteínas y nucleótidos)
+BLAST_EXTENSIONS = {".pin", ".nin", ".pal", ".nal", ".phr", ".nhr", ".psq", ".nsq"}
+
+
+def check_db_files_exist(db_dir: str) -> bool:
+    """
+    Busca de forma recursiva cualquier archivo que termine en una extensión válida de BLAST.
+    Esto soluciona el problema de los nombres segmentados (db.00.pin) y las subcarpetas.
+    """
+    if not os.path.exists(db_dir):
+        return False
+
+    for root, dirs, files in os.walk(db_dir):
+        if any(os.path.splitext(f)[1] in BLAST_EXTENSIONS for f in files):
+            return True
+    return False
+
+
 @router.get("/")
 async def get_databases():
     try:
@@ -28,9 +46,13 @@ async def get_databases():
             if isinstance(info, dict) and "dbname" in info:
                 name = info.get("dbname")
                 db_dir = os.path.join(DATA_PATH, name)
-                is_local = any(os.path.exists(os.path.join(db_dir, f"{name}.{ext}"))
-                               for ext in ["pin", "nin", "pal", "nal"])
-                db_list.append({"name": name, "description": info.get("description", ""), "is_local": is_local})
+                is_local = check_db_files_exist(db_dir)
+
+                db_list.append({
+                    "name": name,
+                    "description": info.get("description", ""),
+                    "is_local": is_local
+                })
         return db_list
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -48,10 +70,10 @@ async def stream_progress():
 
 @router.post("/download/{db_name}")
 async def start_download(db_name: str, background_tasks: BackgroundTasks):
-    if any(download_progress):
-        raise HTTPException(status_code=400, detail="Ya hay una descarga activa.")
+    if db_name in download_progress:
+        raise HTTPException(status_code=400, detail="Ya hay una descarga activa para esta base de datos.")
     cancel_events[db_name] = threading.Event()
-    download_progress[db_name] = "waiting"
+    download_progress[db_name] = 0
     background_tasks.add_task(run_real_download, db_name)
     return {"status": "started"}
 
@@ -80,23 +102,33 @@ def run_real_download(db_name: str):
         if not db_info: return
         files = db_info.get("files", [])
         for index, file_path in enumerate(files):
-            if cancel_events[db_name].is_set(): return
+            if db_name in cancel_events and cancel_events[db_name].is_set():
+                return
+
             file_name = file_path.split('/')[-1]
             download_progress[db_name] = int((index / len(files)) * 100)
 
             file_url = f"https://storage.googleapis.com/blast-db/{latest}/{file_name}"
             local_file = os.path.join(db_dir, file_name)
+
             with requests.get(file_url, stream=True) as r:
+                r.raise_for_status()
                 with open(local_file, 'wb') as f:
-                    for chunk in r.iter_content(chunk_size=8192): f.write(chunk)
+                    for chunk in r.iter_content(chunk_size=8192):
+                        f.write(chunk)
 
             if file_name.endswith(".tar.gz"):
-                with tarfile.open(local_file, "r:gz") as tar: tar.extractall(path=db_dir)
+                with tarfile.open(local_file, "r:gz") as tar:
+                    tar.extractall(path=db_dir)
                 os.remove(local_file)
+
         success = True
         download_progress[db_name] = 100
-        time.sleep(1)
+    except Exception as e:
+        print(f"Error en la descarga de {db_name}: {e}")
     finally:
+        time.sleep(1)
         if db_name in download_progress: del download_progress[db_name]
         if db_name in cancel_events: del cancel_events[db_name]
-        if not success and os.path.exists(db_dir): shutil.rmtree(db_dir)
+        if not success and os.path.exists(db_dir):
+            shutil.rmtree(db_dir)

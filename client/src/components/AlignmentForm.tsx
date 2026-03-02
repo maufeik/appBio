@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getProtein } from './uniprot';
 import { matrices, defaultGapValues } from './matrices';
-import './AlignmentForm.css';
+import '../styles/AlignmentForm.css';
 
 interface AlignmentOptions {
   seqA: string;

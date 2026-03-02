@@ -4,9 +4,10 @@ import { AlignmentForm } from './AlignmentForm'
 import { BlastManager } from './BlastManager'
 import { MultipleAlignment } from './MultipleAlignment'
 import { matrices } from './matrices'
-import './App.css'
+import '../styles/App.css'
 import type { performAlignment } from './alignmentEngine';
 
+// El worker ahora se busca en la misma carpeta components
 const workerInstance = new Worker(new URL('./alignment.worker.ts', import.meta.url), { type: 'module' });
 const alignmentWorker = Comlink.wrap<typeof performAlignment>(workerInstance);
 
@@ -15,6 +16,7 @@ function App() {
   const [result, setResult] = useState<any>(null);
   const [isAligning, setIsAligning] = useState(false);
 
+  // Función para coordinar el cálculo del alineamiento en el worker
   const handleAlign = async (data: any) => {
     setIsAligning(true);
     setResult(null);
@@ -29,7 +31,7 @@ function App() {
       );
       setResult(res);
     } catch (error) {
-      console.error("Error en el alineamiento:", error);
+      console.error("Error en el cálculo:", error);
     } finally {
       setIsAligning(false);
     }
@@ -40,9 +42,9 @@ function App() {
       <header className="main-header">
         <h1>ECB-2602</h1>
         <nav className="navbar">
-          <button className={view === 'alignment' ? 'nav-link active' : 'nav-link'} onClick={() => setView('alignment')}>📏 Matrices Locales</button>
-          <button className={view === 'blast' ? 'nav-link active' : 'nav-link'} onClick={() => setView('blast')}>🚀 BLAST</button>
-          <button className={view === 'msa' ? 'nav-link active' : 'nav-link'} onClick={() => setView('msa')}>🧬 Clustal Omega</button>
+          <button className={view === 'alignment' ? 'nav-link active' : 'nav-link'} onClick={() => setView('alignment')}>Matrices</button>
+          <button className={view === 'blast' ? 'nav-link active' : 'nav-link'} onClick={() => setView('blast')}>BLAST</button>
+          <button className={view === 'msa' ? 'nav-link active' : 'nav-link'} onClick={() => setView('msa')}>ClustalW</button>
         </nav>
       </header>
 
@@ -50,9 +52,7 @@ function App() {
         {view === 'alignment' && (
           <>
             <AlignmentForm onAlign={handleAlign} />
-
-            {isAligning && <div className="loader">Calculando alineamiento óptimo</div>}
-
+            {isAligning && <div className="loader">Calculando </div>}
             {result && !isAligning && (
               <section className="card results-card">
                 <h3>Resultado del Alineamiento</h3>
@@ -71,9 +71,8 @@ function App() {
         {view === 'blast' && <BlastManager />}
         {view === 'msa' && <MultipleAlignment />}
       </main>
-
       <footer className="footer">
-        <p>Develope by Maufeik and gemini</p>
+        <p>Developed for MauFeik</p>
       </footer>
     </div>
   )

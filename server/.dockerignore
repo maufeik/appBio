@@ -5,3 +5,6 @@ __pycache__/
 .vscode/
 data/
 queries/
+*.ctl
+*.sock
+gunicorn.ctl

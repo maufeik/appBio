@@ -1,22 +1,17 @@
 import type { SubstitutionMatrix } from './matrices';
 
-interface AlignmentResult {
+export interface AlignmentResult {
   alignedA: string;
   alignedB: string;
   score: number;
 }
 
 export function performAlignment(
-  seqA: string,
-  seqB: string,
-  type: 'global' | 'local',
-  matrix: SubstitutionMatrix,
-  gapOpen: number,
-  gapExtend: number
+  seqA: string, seqB: string, type: 'global' | 'local',
+  matrix: SubstitutionMatrix, gapOpen: number, gapExtend: number
 ): AlignmentResult {
   const n = seqA.length;
   const m = seqB.length;
-
   const M = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
   const X = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
   const Y = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
@@ -34,10 +29,6 @@ export function performAlignment(
       X[0][j] = NEG_INF;
       Y[0][j] = -(gapOpen + (j - 1) * gapExtend);
     }
-    M[0][0] = 0;
-  } else {
-    for (let i = 0; i <= n; i++) { M[i][0] = 0; X[i][0] = 0; Y[i][0] = 0; }
-    for (let j = 0; j <= m; j++) { M[0][j] = 0; X[0][j] = 0; Y[0][j] = 0; }
   }
 
   let maxScore = -Infinity;
@@ -67,13 +58,10 @@ export function performAlignment(
   let currJ = type === 'global' ? m : maxJ;
 
   let state: 'M' | 'X' | 'Y';
-  const sM = M[currI][currJ];
-  const sX = X[currI][currJ];
-  const sY = Y[currI][currJ];
-  const totalScore = Math.max(sM, sX, sY);
+  const totalScore = Math.max(M[currI][currJ], X[currI][currJ], Y[currI][currJ]);
 
-  if (totalScore === sM) state = 'M';
-  else if (totalScore === sX) state = 'X';
+  if (totalScore === M[currI][currJ]) state = 'M';
+  else if (totalScore === X[currI][currJ]) state = 'X';
   else state = 'Y';
 
   while (currI > 0 || currJ > 0) {
@@ -101,9 +89,5 @@ export function performAlignment(
     }
   }
 
-  return {
-    alignedA: resA,
-    alignedB: resB,
-    score: type === 'global' ? totalScore : maxScore
-  };
+  return { alignedA: resA, alignedB: resB, score: type === 'global' ? totalScore : maxScore };
 }

@@ -1,0 +1,26 @@
+:root {
+  --bg-color: #f4f4f9;
+  --card-bg: #ffffff;
+  --text-color: #333333;
+  --title-color: #1a1a1a;
+  --border-color: #cccccc;
+  --accent: #3156cf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-color: #121212;
+    --card-bg: #1e1e1e;
+    --text-color: #e0e0e0;
+    --title-color: #ffffff;
+    --border-color: #333333;
+    --accent: #5a7df0;
+  }
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
